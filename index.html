@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Smart Flat – Owner Dashboard</title>
+<meta name="claude:search" content="Owner dashboard prototype for a flat management app. Shows rooms, occupancy, rent collection, outstanding dues and recent activity with charts, in Bangla or English, light or dark. Demo data only. Similar to a property management SaaS admin panel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--pri:#635BFF;--sec:#16B8A6;--navy:#101828;--vio:#A78BFA;--bg:#F4F6FC;--surf:#fff;--tx:#172033;--tx2:#667085;--ok:#16A34A;--warn:#F59E0B;--bad:#DC2626;--bd:#E4E7EC;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.05)}
+:root[data-theme=dark]{--bg:#0B1020;--surf:#151B2E;--tx:#EEF1F8;--tx2:#98A2B3;--bd:#262E45;--sh:0 1px 2px rgba(0,0,0,.4)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0B1020;--surf:#151B2E;--tx:#EEF1F8;--tx2:#98A2B3;--bd:#262E45;--sh:0 1px 2px rgba(0,0,0,.4)}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--tx);font-family:'Hind Siliguri','Inter',system-ui,sans-serif;display:flex;overflow:hidden}
+body[data-lang=en]{font-family:'Inter','Hind Siliguri',system-ui,sans-serif}
+aside{width:244px;background:var(--navy);color:#C9CFE0;display:flex;flex-direction:column;transition:width .25s;flex:none;overflow:hidden}
+aside.min{width:68px}
+.brand{display:flex;gap:10px;align-items:center;padding:18px 16px;color:#fff;font-weight:700;white-space:nowrap}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--pri),var(--vio));display:grid;place-items:center;flex:none}
+nav{overflow-y:auto;padding:6px 10px;flex:1}
+nav button{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px;white-space:nowrap}
+nav button:hover{background:rgba(255,255,255,.07)}
+nav button.on{background:var(--pri);color:#fff}
+nav button:focus-visible,.ib:focus-visible{outline:2px solid var(--sec);outline-offset:2px}
+nav i{font-style:normal;width:20px;text-align:center;flex:none}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:12px 22px;background:var(--surf);border-bottom:1px solid var(--bd)}
+header h1{font-size:18px;flex:1}
+.ib{all:unset;cursor:pointer;padding:7px 12px;border:1px solid var(--bd);border-radius:8px;font-size:13px;color:var(--tx);background:var(--surf)}
+.ib:active{transform:scale(.96)}
+.live{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tx2)}
+.live b{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(22,163,74,.2)}
+.content{flex:1;overflow-y:auto;padding:22px}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:14px;padding:16px;box-shadow:var(--sh)}
+.stat small{color:var(--tx2);font-size:13px}
+.stat .n{font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat .d{font-size:12px;margin-top:2px}
+.rent{background:linear-gradient(135deg,var(--pri),#4B3FE0);color:#fff;border:0}
+.rent small{color:#DAD7FF}
+.two{grid-template-columns:2fr 1fr;margin-top:16px}
+.two2{grid-template-columns:1fr 1fr;margin-top:16px}
+@media(max-width:900px){.two,.two2{grid-template-columns:1fr}}
+@media(max-width:720px){aside{position:fixed;z-index:5;height:100%;left:0}aside.min{width:0}main{margin-left:0}}
+h2{font-size:15px;margin-bottom:12px}
+.cv{position:relative;height:240px}
+.act{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.act:last-child{border:0}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
+.act span{color:var(--tx2);font-size:12px;display:block}
+.sk .n{color:transparent;background:linear-gradient(90deg,var(--bd),var(--surf),var(--bd));background-size:200% 100%;animation:sh 1.1s infinite;border-radius:6px}
+@keyframes sh{to{background-position:-200% 0}}
+#toast{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none}
+#toast.show{transform:none;opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-lang="bn">
+<aside id="side">
+  <div class="brand"><div class="logo">🏢</div><span class="lbl" data-t="brand"></span></div>
+  <nav id="nav"></nav>
+</aside>
+<main>
+  <header>
+    <button class="ib" id="tg" aria-label="Toggle sidebar">☰</button>
+    <h1 data-t="overview"></h1>
+    <span class="live"><b></b><span data-t="live"></span></span>
+    <button class="ib" id="lang">EN</button>
+    <button class="ib" id="theme" aria-label="Theme">🌓</button>
+  </header>
+  <div class="content">
+    <div class="grid stats sk" id="stats"></div>
+    <div class="grid two">
+      <div class="card"><h2 data-t="income"></h2><div class="cv"><canvas id="c1"></canvas></div></div>
+      <div class="card"><h2 data-t="occ"></h2><div class="cv"><canvas id="c2"></canvas></div></div>
+    </div>
+    <div class="grid two2">
+      <div class="card"><h2 data-t="coll"></h2><div class="cv"><canvas id="c3"></canvas></div></div>
+      <div class="card"><h2 data-t="recent"></h2><div id="acts"></div></div>
+    </div>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+// ===== DEMO DATA (Phase 1 only – replaced by Supabase queries in Phase 2+) =====
+const DEMO={flats:1,rooms:8,occupied:6,members:14,rent:96000,out:18500,util:21400,svc:6400,pend:4,moveouts:1,inq:7,apps:3,
+ months:['Jul','Aug','Sep','Oct','Nov','Dec'],income:[88,91,90,94,95,96],collected:[82,88,84,90,92,78],
+ acts:[['pay','Room 03 – bKash payment submitted','10 min'],['inv','Room 05 invoice issued','1 h'],['out','Move-out notice: Room 02','3 h'],['inq','New To-Let inquiry','5 h'],['guest','Guest checked in – Room 04','1 d']]};
+// ===== i18n =====
+const T={bn:{brand:'স্মার্ট ফ্ল্যাট',overview:'ওভারভিউ',live:'লাইভ',income:'মাসিক আয় (হাজার ৳)',occ:'রুম অবস্থা',coll:'রেন্ট কালেকশন (হাজার ৳)',recent:'সাম্প্রতিক কার্যক্রম',
+ occupied:'ভাড়া হয়েছে',vacant:'খালি',stats:['মোট ফ্ল্যাট','মোট রুম','ভাড়া হয়েছে','খালি রুম','মোট সদস্য','মাসিক ভাড়া','বকেয়া','ইউটিলিটি খরচ','সার্ভিস চার্জ','পেন্ডিং পেমেন্ট','আসন্ন মুভ-আউট','টু-লেট ইনকোয়ারি','পেন্ডিং আবেদন'],
+ nav:['ওভারভিউ','রুম','সদস্য','ভাড়া ব্যবস্থাপনা','মাসিক বিল','রুম ইনভয়েস','পেমেন্ট','অ্যাডভান্স রেন্ট','সার্ভিস চার্জ','গেস্ট','ক্লিনিং রুটিন','বাড়ির নিয়ম','নোটিশ বোর্ড','টু-লেট','ইনকোয়ারি','ভিজিট রিকোয়েস্ট','আবেদন','রিপোর্ট','নোটিফিকেশন','সেটিংস'],soon:'এই মডিউল পরবর্তী ধাপে আসছে'},
+ en:{brand:'Smart Flat',overview:'Overview',live:'Live',income:'Monthly income (৳ thousand)',occ:'Room status',coll:'Rent collection (৳ thousand)',recent:'Recent activity',
+ occupied:'Occupied',vacant:'Vacant',stats:['Total flats','Total rooms','Occupied rooms','Vacant rooms','Total members','Monthly rent','Outstanding','Utility expenses','Service charges','Pending payments','Upcoming move-outs','To-Let inquiries','Pending applications'],
+ nav:['Overview','Rooms','Members','Rent','Monthly bills','Room invoices','Payments','Advance rent','Service charges','Guests','Cleaning','House rules','Notice board','To-Let','Inquiries','Visit requests','Applications','Reports','Notifications','Settings'],soon:'This module arrives in a later phase'}};
+const ICONS=['📊','🚪','👥','💰','🧾','📄','💳','🏦','🛎️','🧑‍🤝‍🧑','🧹','📜','📌','🏷️','✉️','📅','📝','📈','🔔','⚙️'];
+let lang='bn',charts=[];
+const $=s=>document.querySelector(s),t=k=>T[lang][k];
+const fmt=n=>n.toLocaleString(lang==='bn'?'bn-BD':'en-US');
+const vals=()=>[DEMO.flats,DEMO.rooms,DEMO.occupied,DEMO.rooms-DEMO.occupied,DEMO.members,DEMO.rent,DEMO.out,DEMO.util,DEMO.svc,DEMO.pend,DEMO.moveouts,DEMO.inq,DEMO.apps];
+const money=[5,6,7,8];
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+function count(el,to,pre){const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;if(reduce){el.textContent=pre+fmt(to);return}
+ const s=performance.now();(function f(n){const p=Math.min((n-s)/700,1);el.textContent=pre+fmt(Math.round(to*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(f)})(s)}
+function renderStats(){const v=vals();$('#stats').innerHTML=t('stats').map((l,i)=>`<div class="card stat${i===5?' rent':''}"><small>${l}</small><div class="n">&nbsp;</div></div>`).join('');
+ setTimeout(()=>{$('#stats').classList.remove('sk');document.querySelectorAll('.stat .n').forEach((e,i)=>count(e,v[i],money.includes(i)?'৳':''))},450)}
+function renderNav(){$('#nav').innerHTML=t('nav').map((l,i)=>`<button class="${i?'':'on'}" data-i="${i}"><i>${ICONS[i]}</i><span class="lbl">${l}</span></button>`).join('');
+ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>+b.dataset.i?toast(t('soon')):0)}
+function renderActs(){const c={pay:'var(--ok)',inv:'var(--pri)',out:'var(--warn)',inq:'var(--sec)',guest:'var(--vio)'};
+ $('#acts').innerHTML=DEMO.acts.map(a=>`<div class="act"><i class="dot" style="background:${c[a[0]]}"></i><div>${a[1]}<span>${a[2]}</span></div></div>`).join('')}
+function renderCharts(){charts.forEach(c=>c.destroy());const st=getComputedStyle(document.documentElement),tx=st.getPropertyValue('--tx2'),gr=st.getPropertyValue('--bd');
+ const o={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tx},grid:{display:false}},y:{ticks:{color:tx},grid:{color:gr}}}};
+ charts=[new Chart($('#c1'),{type:'line',data:{labels:DEMO.months,datasets:[{data:DEMO.income,borderColor:'#635BFF',backgroundColor:'rgba(99,91,255,.15)',fill:true,tension:.35}]},options:o}),
+ new Chart($('#c2'),{type:'doughnut',data:{labels:[t('occupied'),t('vacant')],datasets:[{data:[DEMO.occupied,DEMO.rooms-DEMO.occupied],backgroundColor:['#635BFF','#16B8A6'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{color:tx}}}}}),
+ new Chart($('#c3'),{type:'bar',data:{labels:DEMO.months,datasets:[{data:DEMO.collected,backgroundColor:'#16B8A6',borderRadius:6}]},options:o})]}
+function applyLang(){document.body.dataset.lang=lang;document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ $('#lang').textContent=lang==='bn'?'EN':'বাং';renderNav();renderStats();renderActs();renderCharts()}
+$('#lang').onclick=()=>{lang=lang==='bn'?'en':'bn';applyLang()};
+$('#tg').onclick=()=>$('#side').classList.toggle('min');
+$('#theme').onclick=()=>{const r=document.documentElement,d=(r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';r.dataset.theme=d?'light':'dark';try{localStorage.setItem('sf-theme',r.dataset.theme)}catch(e){}renderCharts()};
+try{const s=localStorage.getItem('sf-theme');if(s)document.documentElement.dataset.theme=s}catch(e){}
+applyLang();
+</script>
+</body>
+</html>
